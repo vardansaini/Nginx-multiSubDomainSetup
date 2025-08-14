@@ -1,0 +1,43 @@
+# docker-compose.yml
+version: "3.9"
+services:
+  nginx-proxy:
+    image: nginxproxy/nginx-proxy:alpine
+    container_name: nginx-proxy                 # <— explicit name
+    labels:
+      - com.github.nginx-proxy.nginx=true       # <— companion will find this
+    ports: ["80:80", "443:443"]
+    volumes:
+      - /var/run/docker.sock:/tmp/docker.sock:ro
+      - nginx-certs:/etc/nginx/certs
+      - nginx-vhost:/etc/nginx/vhost.d
+      - nginx-html:/usr/share/nginx/html
+      - ./static:/usr/share/nginx/html/static:ro  
+    networks: [default]
+    restart: unless-stopped
+
+  acme-companion:
+    image: nginxproxy/acme-companion
+    container_name: acme-companion
+    environment:
+      - DEFAULT_EMAIL=vardan1@ualberta.ca
+      - NGINX_PROXY_CONTAINER=nginx-proxy
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - nginx-certs:/etc/nginx/certs
+      - nginx-vhost:/etc/nginx/vhost.d
+      - nginx-html:/usr/share/nginx/html
+    depends_on:
+      - nginx-proxy
+    networks: [default]
+    restart: unless-stopped
+
+volumes:
+  nginx-certs:
+  nginx-vhost:
+  nginx-html:
+
+networks:
+  default:
+    external: true
+    name: sp-network
